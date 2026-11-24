@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import {CustomButtonProps, CustomButtonVariant} from "../utils/types/ButtonProps";
-import { palette } from "../theme/palette";
+import { palette } from "../theme/colors";
 
 export default function CustomButton({title, onPressButton, variant = "primary", disabled=false}: CustomButtonProps){
     const styles = getStyles(variant);

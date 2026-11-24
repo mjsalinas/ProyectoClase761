@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   Text,
 } from "react-native";
-import { palette } from "../theme/palette";
+import { palette } from "../theme/colors";
 
 type Props = {
   onChangeText: (text: string) => void;
