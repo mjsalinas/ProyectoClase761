@@ -17,7 +17,7 @@ export default function StackNavigator(){
 
     return(
         <Stack.Navigator
-            initialRouteName='MainTabs'
+            initialRouteName='LoginScreen'
         >
             <Stack.Screen 
                 name="LoginScreen"
