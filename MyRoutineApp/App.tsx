@@ -2,7 +2,7 @@ import { NavigationContainer, ThemeContext } from "@react-navigation/native";
 import StackNavigator from "./src/navigation/StackNavigator";
 import { AuthProvider } from "./src/contexts/AuthContext";
 import { useTheme, ThemeProvider } from "./src/contexts/ThemeContext";
-import { StatusBar } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import { LanguageProvider } from "./src/contexts/LanguageContext";
 
 function AppNavigation() {
@@ -11,8 +11,7 @@ function AppNavigation() {
   return (
     <>
       <StatusBar
-        animated={true}
-        barStyle={isDark ? "dark-content" : "light-content"}
+        style={isDark ? "light" : "dark"}
       />
       <NavigationContainer>
         <StackNavigator />
