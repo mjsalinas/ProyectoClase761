@@ -8,6 +8,8 @@ import { fontSize, spacing } from "../../theme";
 import { ThemeColors, useTheme } from "../../contexts/ThemeContext";
 import { i18n, useLanguage } from "../../contexts/LanguageContext";
 import { RootStackParamList } from "../../utils/types/NavigationTypes";
+import { NewWorkoutInput, WORKOUT_CATEGORIES } from "../../utils/types/Workout";
+import { supabase } from "../../lib/supabase";
 
 type Props = NativeStackScreenProps<RootStackParamList, "NewWorkoutScreen">;
 
@@ -25,6 +27,8 @@ export default function NewWorkout({ navigation }: Props) {
   const [duration, setDuration] = useState("");
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
+  //segun la base de datos, la categoria es obligatoria. Entonces asignamos una por defecto 
+  const [category, setCategory] = useState<string> (WORKOUT_CATEGORIES[0]);
 
   const handleOnChangeName = (text: string) => {
     setName(text);
@@ -38,14 +42,36 @@ export default function NewWorkout({ navigation }: Props) {
     setNotes(text);
   };
 
-  const handleOnPressSave = () => {
+  const handleOnPressSave = async () => {
+    // Validacion del formulario: cada campo vacio muestra un mensaje de error
     const newErrors: FormErrors = {};
+    const durationMinutes = Number(duration.trim());
 
     if (name.trim() === "") newErrors.name = i18n.t("nameRequired");
     if (duration.trim() === "") newErrors.duration = i18n.t("durationRequired");
     if (notes.trim() === "") newErrors.notes = i18n.t("notesRequired");
 
     setErrors(newErrors);
+
+    //POST: 1. armar objeto de Workout con los nombres del tipado Workout(que coincide con la base de datos).
+    const newWorkout: NewWorkoutInput= {
+        title: name.trim(),
+        notes: notes.trim(),
+        category, 
+        duration_minutes: durationMinutes,
+    };
+
+    //2. Guardar en Supabase: equivalente a un INSERT INTO public.workouts (...) VALUES (...)
+    const {error} = await supabase.from("workouts")
+    .insert(newWorkout);
+
+    //3. en caso de error, mostrarlo y permanecer en la pantalla de NewWorkout
+    if (error){
+        console.log("Error al guardar workout: ", error.message);
+        return;
+    }
+    //4. en caso de guardar el registro, regresar a Workouts.
+    navigation.goBack();
   };
 
   const handleOnPressCancel = () => {
