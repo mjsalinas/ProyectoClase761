@@ -51,6 +51,7 @@ export default function StackNavigator(){
             <Stack.Screen
                 name="EditWorkoutScreen"
                 component={EditWorkout}
+                options={{headerShown: false}}
             />
         </Stack.Navigator>
     );
