@@ -40,6 +40,7 @@ export const translations = {
     titleRequired: "Title is required",
     durationInvalid: "Duration must be a whole number greater than 0",
     dateInvalid: "Enter a real date in YYYY-MM-DD format",
+    saveError: "The changes could not be saved",
   },
   es: {
     home: "Inicio",
@@ -82,6 +83,7 @@ export const translations = {
     titleRequired: "El título es obligatorio",
     durationInvalid: "La duración debe ser un número entero mayor que 0",
     dateInvalid: "Ingrese una fecha real con el formato AAAA-MM-DD",
+    saveError: "No se pudieron guardar los cambios",
   },
   fr: {
     home: "Accueil",

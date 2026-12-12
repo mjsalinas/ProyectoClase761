@@ -23,4 +23,7 @@ export type Workout = {
 
 export type NewWorkoutInput = Pick<Workout, "title"| "category"| "duration_minutes" | "notes" >
 
+//columnas que se pueden editar en EditWorkout (id, created_at y exercises quedan fuera)
+export type EditWorkoutInput = Pick<Workout, "title" | "category" | "workout_date" | "duration_minutes" | "notes">
+
 export const WORKOUT_CATEGORIES = ["Fuerza", "Cardio", "Flexibilidad"];

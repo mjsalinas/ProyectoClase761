@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import CustomButton from "../../components/CustomButton";
 import CustomInput from "../../components/CustomInput";
@@ -8,7 +8,7 @@ import { fontSize, radius, spacing } from "../../theme";
 import { ThemeColors, useTheme } from "../../contexts/ThemeContext";
 import { i18n, useLanguage } from "../../contexts/LanguageContext";
 import { RootStackParamList } from "../../utils/types/NavigationTypes";
-import { WORKOUT_CATEGORIES, Workout } from "../../utils/types/Workout";
+import { EditWorkoutInput, WORKOUT_CATEGORIES, Workout } from "../../utils/types/Workout";
 import { supabase } from "../../lib/supabase";
 import { isValidDate } from "../../utils/date";
 
@@ -39,6 +39,8 @@ export default function EditWorkout({ navigation, route }: Props) {
   //estados de la consulta
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  //true mientras se guarda: bloquea el boton para no enviar dos veces
+  const [saving, setSaving] = useState(false);
 
   //al abrir la pantalla: consultar el entrenamiento y precargar el formulario
   useEffect(() => {
@@ -81,10 +83,39 @@ export default function EditWorkout({ navigation, route }: Props) {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleOnPressSave = () => {
+  const handleOnPressSave = async () => {
     //mientras haya un error, no se envia nada a Supabase
     if (!validateForm()) return;
-    //el guardado en Supabase (PUT) se implementa en el inciso 5
+
+    //PUT: 1. armar el objeto solo con las columnas editables (id, created_at y exercises no se envian)
+    const changes: EditWorkoutInput = {
+      title: title.trim(),
+      category,
+      workout_date: workoutDate.trim(),
+      duration_minutes: Number(duration.trim()),
+      notes: notes.trim(),
+    };
+
+    setSaving(true);
+
+    //2. actualizar solo el registro con ese id: UPDATE public.workouts SET ... WHERE id = '...'
+    const { data, error } = await supabase
+      .from("workouts")
+      .update(changes)
+      .eq("id", id)
+      .select();
+
+    //3. si hay error, mostrarlo y permanecer en el formulario sin perder lo escrito
+    if (error || !data || data.length === 0) {
+      console.log("Error al actualizar workout: ", error?.message);
+      setSaving(false);
+      const message = error?.message ?? i18n.t("saveError");
+      if (Platform.OS === "web") window.alert(`${i18n.t("error")}: ${message}`);
+      else Alert.alert(i18n.t("error"), message);
+      return;
+    }
+    //4. si se guardo, regresar al detalle (su useFocusEffect consulta los valores nuevos)
+    navigation.goBack();
   };
 
   //Cancelar: regresa al detalle sin guardar nada
@@ -149,7 +180,7 @@ export default function EditWorkout({ navigation, route }: Props) {
       </Card>
 
       <View style={styles.buttons}>
-        <CustomButton title={i18n.t("saveWorkout")} onPressButton={handleOnPressSave} />
+        <CustomButton title={i18n.t("saveWorkout")} onPressButton={handleOnPressSave} disabled={saving} />
         <CustomButton title={i18n.t("cancel")} onPressButton={handleOnPressCancel} variant="tertiary" />
       </View>
     </ScrollView>
