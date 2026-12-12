@@ -150,8 +150,10 @@ export default function WorkoutDetail({ navigation, route }: Props) {
   };
 
   const handleOnPressEdit = () => {
-    if (deleting) return;
-  };
+  if (deleting) return;
+
+  navigation.navigate("EditWorkoutScreen", { id });
+};
 
   const handleOnPressBack = () => {
     if (deleting) return;
