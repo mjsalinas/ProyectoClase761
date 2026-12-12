@@ -74,7 +74,7 @@ export default function WorkoutDetail({ navigation, route }: Props) {
     });
   };
 
-  const handleOnPressEdit = () => { };
+  const handleOnPressEdit = () => { navigation.navigate("EditWorkoutScreen", { id });};
 
   const handleOnPressDelete = () => {
     if (deleting || !workout) return;
