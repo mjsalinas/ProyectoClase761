@@ -1,5 +1,7 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useFocusEffect } from "@react-navigation/native";
 import CustomButton from "../../components/CustomButton";
 import { Card } from "../../components/Card";
 import { ContentCard } from "../../components/ContentCard";
@@ -7,20 +9,63 @@ import { fontSize, spacing } from "../../theme";
 import { ThemeColors, useTheme } from "../../contexts/ThemeContext";
 import { i18n, useLanguage } from "../../contexts/LanguageContext";
 import { RootStackParamList } from "../../utils/types/NavigationTypes";
+import { Workout } from "../../utils/types/Workout";
+import { supabase } from "../../lib/supabase";
 
 type Props = NativeStackScreenProps<RootStackParamList, "WorkoutDetailScreen">;
 
-// Datos de ejemplo solo para visualizar la pantalla (sin lógica).
-const SAMPLE_EXERCISES = [
-  { id: "1", title: "Sentadilla", subtitle: "4 series · 10 repeticiones" },
-  { id: "2", title: "Peso muerto rumano", subtitle: "3 series · 12 repeticiones" },
-  { id: "3", title: "Zancadas", subtitle: "3 series · 10 por pierna" },
-];
 
-export default function WorkoutDetail({ navigation }: Props) {
+
+// Convierte "2026-12-05" en "5 de diciembre de 2026" (o su equivalente en inglés).
+// Se arma con año, mes y día por separado para evitar el desfase de zona horaria.
+const formatDate = (isoDate: string): string => {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const locale = i18n.locale.startsWith("en") ? "en-US" : "es-ES";
+  return new Date(year, month - 1, day).toLocaleDateString(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+};
+
+export default function WorkoutDetail({ navigation, route }: Props) {
+  const { id } = route.params;
   const { colors } = useTheme();
   useLanguage(); // suscribe la pantalla a los cambios de idioma
   const styles = getStyles(colors);
+
+  const [workout, setWorkout] = useState<Workout | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const getWorkout = useCallback(async () => {
+    const { data, error } = await supabase
+      .from("workouts")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error) {
+      console.log("Error al obtener el workout: ", error.message);
+      setWorkout(null);
+      setErrorMessage(i18n.t("workoutLoadError"));
+    } else if (!data) {
+      setWorkout(null);
+      setErrorMessage(i18n.t("workoutNotFound"));
+    } else {
+      setWorkout(data as Workout);
+      setErrorMessage(null);
+    }
+    setLoading(false);
+  }, [id]);
+
+  // Se vuelve a consultar cada vez que la pantalla recibe el foco
+  useFocusEffect(
+    useCallback(() => {
+      getWorkout();
+    }, [getWorkout])
+  );
+
   const handleOnPressEdit = () => {};
 
   const handleOnPressDelete = () => {};
@@ -29,34 +74,69 @@ export default function WorkoutDetail({ navigation }: Props) {
     navigation.goBack();
   };
 
+  const backButton = (
+    <CustomButton
+      title={i18n.t("backToWorkouts")}
+      onPressButton={handleOnPressBack}
+      variant="tertiary"
+    />
+  );
+
+  if (loading) {
+    return (
+      <View style={[styles.screen, styles.centered]}>
+        <ActivityIndicator size="large" color={colors.text} />
+      </View>
+    );
+  }
+
+  if (errorMessage || !workout) {
+    return (
+      <View style={[styles.screen, styles.centered]}>
+        <Text style={styles.bodyText}>{errorMessage}</Text>
+        <View style={styles.buttons}>{backButton}</View>
+      </View>
+    );
+  }
+
+const exercises = workout.exercises ?? [];
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <ContentCard
-        title="Pierna y glúteo"
-        subtitle="Fuerza · Lunes 7 de diciembre"
-        meta="45 min"
+        title={workout.title}
+        subtitle={`${workout.category} · ${formatDate(workout.workout_date)}`}
+        meta={`${workout.duration_minutes} ${i18n.t("minutes")}`}
         iconName="fitness-center"
       />
 
       <Card variant="outlined">
         <Text style={styles.sectionTitle}>{i18n.t("notes")}</Text>
-        <Text style={styles.bodyText}>Aumentar peso en sentadilla la próxima sesión.</Text>
+        <Text style={styles.bodyText}>{workout.notes}</Text>
       </Card>
 
       <Text style={styles.sectionTitle}>{i18n.t("exercises")}</Text>
-      {SAMPLE_EXERCISES.map((exercise) => (
-        <ContentCard
-          key={exercise.id}
-          title={exercise.title}
-          subtitle={exercise.subtitle}
-          iconName="check-circle-outline"
-        />
-      ))}
+      {exercises.length === 0 ? (
+        <Text style={styles.bodyText}>{i18n.t("noExercises")}</Text>
+      ) : (
+        exercises.map((exercise, index) => (
+          <ContentCard
+            key={`${exercise.name}-${index}`}
+            title={exercise.name}
+            subtitle={`${exercise.sets} ${i18n.t("sets")} · ${exercise.reps} ${i18n.t("reps")}`}
+            iconName="check-circle-outline"
+          />
+        ))
+      )}
 
       <View style={styles.buttons}>
         <CustomButton title={i18n.t("editWorkout")} onPressButton={handleOnPressEdit} />
-        <CustomButton title={i18n.t("deleteWorkout")} onPressButton={handleOnPressDelete} variant="secondary" />
-        <CustomButton title={i18n.t("backToWorkouts")} onPressButton={handleOnPressBack} variant="tertiary" />
+        <CustomButton
+          title={i18n.t("deleteWorkout")}
+          onPressButton={handleOnPressDelete}
+          variant="secondary"
+        />
+        {backButton}
       </View>
     </ScrollView>
   );
@@ -64,26 +144,32 @@ export default function WorkoutDetail({ navigation }: Props) {
 
 const getStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  container: {
-    padding: spacing.md,
-    paddingTop: spacing.xl * 2,
-    gap: spacing.md,
-  },
-  sectionTitle: {
-    color: colors.text,
-    fontSize: fontSize.lg,
-    fontWeight: "700",
-    marginBottom: spacing.xs,
-  },
-  bodyText: {
-    color: colors.textMuted,
-    fontSize: fontSize.md,
-  },
-  buttons: {
-    alignItems: "center",
-  },
-});
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    centered: {
+      justifyContent: "center",
+      alignItems: "center",
+      padding: spacing.md,
+      gap: spacing.md,
+    },
+    container: {
+      padding: spacing.md,
+      paddingTop: spacing.xl * 2,
+      gap: spacing.md,
+    },
+    sectionTitle: {
+      color: colors.text,
+      fontSize: fontSize.lg,
+      fontWeight: "700",
+      marginBottom: spacing.xs,
+    },
+    bodyText: {
+      color: colors.textMuted,
+      fontSize: fontSize.md,
+    },
+    buttons: {
+      alignItems: "center",
+    },
+  });
