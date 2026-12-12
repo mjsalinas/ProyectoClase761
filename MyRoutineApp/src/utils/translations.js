@@ -23,6 +23,10 @@ export const translations = {
     editWorkout: "Edit workout",
     deleteWorkout: "Delete workout",
     backToWorkouts: "Back to workouts",
+    delete: "Delete",
+    deleteConfirmTitle: "Delete workout",
+    deleteConfirmMessage: "Do you want to delete \"%{title}\"?",
+    error: "Error",
   },
   es: {
     home: "Inicio",
@@ -48,6 +52,10 @@ export const translations = {
     editWorkout: "Editar",
     deleteWorkout: "Eliminar",
     backToWorkouts: "Volver",
+    delete: "Eliminar",
+    deleteConfirmTitle: "Eliminar entrenamiento",
+    deleteConfirmMessage: "¿Deseas eliminar \"%{title}\"?",
+    error: "Error",
   },
   fr: {
     home: "Accueil",

@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import CustomButton from "../../components/CustomButton";
 import { Card } from "../../components/Card";
@@ -7,6 +8,7 @@ import { fontSize, spacing } from "../../theme";
 import { ThemeColors, useTheme } from "../../contexts/ThemeContext";
 import { i18n, useLanguage } from "../../contexts/LanguageContext";
 import { RootStackParamList } from "../../utils/types/NavigationTypes";
+import { supabase } from "../../lib/supabase";
 
 type Props = NativeStackScreenProps<RootStackParamList, "WorkoutDetailScreen">;
 
@@ -17,13 +19,37 @@ const SAMPLE_EXERCISES = [
   { id: "3", title: "Zancadas", subtitle: "3 series · 10 por pierna" },
 ];
 
-export default function WorkoutDetail({ navigation }: Props) {
+export default function WorkoutDetail({ navigation, route }: Props) {
+  const { workout } = route.params;
   const { colors } = useTheme();
   useLanguage(); // suscribe la pantalla a los cambios de idioma
   const styles = getStyles(colors);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const handleOnPressEdit = () => {};
 
-  const handleOnPressDelete = () => {};
+  const deleteWorkout = async () => {
+    setIsDeleting(true);
+    const { error } = await supabase.from("workouts").delete().eq("id", workout.id);
+
+    if (error) {
+      setIsDeleting(false);
+      Alert.alert(i18n.t("error"), error.message);
+      return;
+    }
+    navigation.goBack();
+  };
+
+  const handleOnPressDelete = () => {
+    Alert.alert(
+      i18n.t("deleteConfirmTitle"),
+      i18n.t("deleteConfirmMessage", { title: workout.title }),
+      [
+        { text: i18n.t("cancel"), style: "cancel" },
+        { text: i18n.t("delete"), style: "destructive", onPress: deleteWorkout },
+      ]
+    );
+  };
 
   const handleOnPressBack = () => {
     navigation.goBack();
@@ -32,15 +58,15 @@ export default function WorkoutDetail({ navigation }: Props) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <ContentCard
-        title="Pierna y glúteo"
-        subtitle="Fuerza · Lunes 7 de diciembre"
-        meta="45 min"
+        title={workout.title}
+        subtitle={workout.category}
+        meta={`${workout.duration_minutes} min`}
         iconName="fitness-center"
       />
 
       <Card variant="outlined">
         <Text style={styles.sectionTitle}>{i18n.t("notes")}</Text>
-        <Text style={styles.bodyText}>Aumentar peso en sentadilla la próxima sesión.</Text>
+        <Text style={styles.bodyText}>{workout.notes}</Text>
       </Card>
 
       <Text style={styles.sectionTitle}>{i18n.t("exercises")}</Text>
@@ -54,9 +80,9 @@ export default function WorkoutDetail({ navigation }: Props) {
       ))}
 
       <View style={styles.buttons}>
-        <CustomButton title={i18n.t("editWorkout")} onPressButton={handleOnPressEdit} />
-        <CustomButton title={i18n.t("deleteWorkout")} onPressButton={handleOnPressDelete} variant="secondary" />
-        <CustomButton title={i18n.t("backToWorkouts")} onPressButton={handleOnPressBack} variant="tertiary" />
+        <CustomButton title={i18n.t("editWorkout")} onPressButton={handleOnPressEdit} disabled={isDeleting} />
+        <CustomButton title={i18n.t("deleteWorkout")} onPressButton={handleOnPressDelete} variant="secondary" disabled={isDeleting} />
+        <CustomButton title={i18n.t("backToWorkouts")} onPressButton={handleOnPressBack} variant="tertiary" disabled={isDeleting} />
       </View>
     </ScrollView>
   );
