@@ -44,8 +44,9 @@ export default function Workouts({ navigation }: MainTabsScreenProps<"Workouts">
     navigation.navigate("NewWorkoutScreen");
   };
 
-  const handleOnPressWorkout = () => {
-    navigation.navigate("WorkoutDetailScreen");
+  //se envia el id del entrenamiento seleccionado como parametro de ruta
+  const handleOnPressWorkout = (id: string) => {
+    navigation.navigate("WorkoutDetailScreen", { id });
   };
 
   return (
@@ -65,7 +66,7 @@ export default function Workouts({ navigation }: MainTabsScreenProps<"Workouts">
             subtitle={item.category}
             meta={`${item.duration_minutes} min`}
             iconName="fitness-center"
-            onPress={handleOnPressWorkout}
+            onPress={() => handleOnPressWorkout(item.id)}
           />
         )}
       />

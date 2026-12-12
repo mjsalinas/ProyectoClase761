@@ -10,7 +10,8 @@ export type TabsParamList = {
 export type RootStackParamList ={
     LoginScreen: undefined;
     RegisterScreen: undefined; 
-    WorkoutDetailScreen: undefined;
+    //el detalle recibe el id del entrenamiento tocado en la lista
+    WorkoutDetailScreen: { id: string };
     NewWorkoutScreen:undefined;
     MainTabs: NavigatorScreenParams<TabsParamList>;
 }
