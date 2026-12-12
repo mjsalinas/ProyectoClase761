@@ -5,6 +5,7 @@ import { TabsNavigator } from './TabsNavigator';
 import WorkoutDetail from '../screens/features/WorkoutDetail';
 import NewWorkout from '../screens/features/NewWorkout';
 import { RootStackParamList } from '../utils/types/NavigationTypes';
+import EditWorkout from "../screens/features/EditWorkout";
 
 
 //1. declarar tipado en NavigationTypes.ts: pantallas junto con sus parametros
@@ -45,6 +46,11 @@ export default function StackNavigator(){
                 name="NewWorkoutScreen"
                 component={NewWorkout}
                 options={{headerShown: false}}
+            />
+
+            <Stack.Screen
+                name="EditWorkoutScreen"
+                component={EditWorkout}
             />
         </Stack.Navigator>
     );

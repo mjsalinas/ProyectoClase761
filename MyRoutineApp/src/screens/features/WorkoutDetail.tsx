@@ -25,7 +25,10 @@ export default function WorkoutDetail({ navigation, route }: Props) {
   const { colors } = useTheme();
   useLanguage(); // suscribe la pantalla a los cambios de idioma
   const styles = getStyles(colors);
-  const handleOnPressEdit = () => {};
+  
+  const handleOnPressEdit = () => {
+    navigation.navigate("EditWorkoutScreen", { id });
+  };
 
   const handleOnPressDelete = () => {
     Alert.alert(
