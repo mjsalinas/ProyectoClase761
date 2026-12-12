@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import CustomButton from "../../components/CustomButton";
 import CustomInput from "../../components/CustomInput";
@@ -19,16 +19,20 @@ type FormErrors = {
   notes?: string;
 };
 
-export default function NewWorkout({ navigation }: Props) {
+export default function NewWorkout({ navigation, route }: Props) {
   const { colors } = useTheme();
   useLanguage(); // suscribe la pantalla a los cambios de idioma
   const styles = getStyles(colors);
-  const [name, setName] = useState("");
-  const [duration, setDuration] = useState("");
-  const [notes, setNotes] = useState("");
+  //PUT (paso 2): si se recibe un workout por parametro, la pantalla funciona en modo edicion
+  const workoutToEdit = route.params?.workout;
+  const isEditing = workoutToEdit !== undefined;
+  //los estados inician con los datos del workout a editar (o vacios si es nuevo)
+  const [name, setName] = useState(workoutToEdit?.title ?? "");
+  const [duration, setDuration] = useState(workoutToEdit ? String(workoutToEdit.duration_minutes) : "");
+  const [notes, setNotes] = useState(workoutToEdit?.notes ?? "");
   const [errors, setErrors] = useState<FormErrors>({});
   //segun la base de datos, la categoria es obligatoria. Entonces asignamos una por defecto 
-  const [category, setCategory] = useState<string> (WORKOUT_CATEGORIES[0]);
+  const [category, setCategory] = useState<string> (workoutToEdit?.category ?? WORKOUT_CATEGORIES[0]);
 
   const handleOnChangeName = (text: string) => {
     setName(text);
@@ -52,8 +56,10 @@ export default function NewWorkout({ navigation }: Props) {
     if (notes.trim() === "") newErrors.notes = i18n.t("notesRequired");
 
     setErrors(newErrors);
+    //si hay errores, no se envia nada a Supabase
+    if (Object.keys(newErrors).length > 0) return;
 
-    //POST: 1. armar objeto de Workout con los nombres del tipado Workout(que coincide con la base de datos).
+    //POST y PUT: 1. armar objeto de Workout con los nombres del tipado Workout(que coincide con la base de datos).
     const newWorkout: NewWorkoutInput= {
         title: name.trim(),
         notes: notes.trim(),
@@ -61,7 +67,30 @@ export default function NewWorkout({ navigation }: Props) {
         duration_minutes: durationMinutes,
     };
 
-    //2. Guardar en Supabase: equivalente a un INSERT INTO public.workouts (...) VALUES (...)
+    //2. Guardar en Supabase
+    if (isEditing) {
+      //PUT (paso 3): equivalente a UPDATE public.workouts SET (...) WHERE id = '...'
+      const { data, error } = await supabase
+        .from("workouts")
+        .update(newWorkout)
+        .eq("id", workoutToEdit.id)
+        .select();
+
+      //en caso de error (o si no se actualizo ninguna fila), mostrarlo y permanecer en la pantalla
+      if (error || !data || data.length === 0) {
+        console.log("Error al actualizar workout: ", error?.message);
+        const message = error?.message ?? i18n.t("saveError");
+        //en web, Alert.alert no funciona: se usa el alert del navegador
+        if (Platform.OS === "web") window.alert(`${i18n.t("error")}: ${message}`);
+        else Alert.alert(i18n.t("error"), message);
+        return;
+      }
+      //regresar a la lista de Workouts (el detalle anterior tendria datos viejos)
+      navigation.navigate("MainTabs", { screen: "Workouts" });
+      return;
+    }
+
+    //POST: equivalente a un INSERT INTO public.workouts (...) VALUES (...)
     const {error} = await supabase.from("workouts")
     .insert(newWorkout);
 
@@ -81,8 +110,8 @@ export default function NewWorkout({ navigation }: Props) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>{i18n.t("newWorkout")}</Text>
-        <Text style={styles.subtitle}>{i18n.t("newWorkoutSubtitle")}</Text>
+        <Text style={styles.title}>{i18n.t(isEditing ? "editWorkoutTitle" : "newWorkout")}</Text>
+        <Text style={styles.subtitle}>{i18n.t(isEditing ? "editWorkoutSubtitle" : "newWorkoutSubtitle")}</Text>
       </View>
 
       <Card>

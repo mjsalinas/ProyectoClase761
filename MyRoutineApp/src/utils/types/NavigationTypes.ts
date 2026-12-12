@@ -1,6 +1,7 @@
 import { CompositeScreenProps, NavigatorScreenParams } from "@react-navigation/native";
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Workout } from "./Workout";
 
 export type TabsParamList = {
   Home: undefined;
@@ -10,8 +11,10 @@ export type TabsParamList = {
 export type RootStackParamList ={
     LoginScreen: undefined;
     RegisterScreen: undefined; 
-    WorkoutDetailScreen: undefined;
-    NewWorkoutScreen:undefined;
+    //el detalle recibe el workout seleccionado en la lista
+    WorkoutDetailScreen: { workout: Workout };
+    //sin parametro: crear (POST). Con workout: editar (PUT)
+    NewWorkoutScreen: { workout?: Workout } | undefined;
     MainTabs: NavigatorScreenParams<TabsParamList>;
 }
 
