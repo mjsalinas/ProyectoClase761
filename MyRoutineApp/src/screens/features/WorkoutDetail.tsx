@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useFocusEffect } from "@react-navigation/native";
 import CustomButton from "../../components/CustomButton";
@@ -37,6 +37,7 @@ export default function WorkoutDetail({ navigation, route }: Props) {
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const getWorkout = useCallback(async () => {
     const { data, error } = await supabase
@@ -66,19 +67,58 @@ export default function WorkoutDetail({ navigation, route }: Props) {
     }, [getWorkout])
   );
 
-  const handleOnPressEdit = () => {};
+const handleOnPressEdit = () => {
+  if (deleting) return;
+  navigation.navigate("EditWorkoutScreen", { id });
+};
 
-  const handleOnPressDelete = () => {};
+
+
+  const deleteWorkout = async () => {
+  setDeleting(true);
+
+  const { data, error } = await supabase
+    .from("workouts")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
+  if (error || !data || data.length === 0) {
+    Alert.alert(i18n.t("deleteError"), error?.message ?? i18n.t("workoutNotFound"));
+    setDeleting(false);
+    return;
+  }
+
+
+  navigation.goBack();
+};
+
+
+
+const handleOnPressDelete = () => {
+  if (deleting || !workout) return;
+
+  Alert.alert(
+    i18n.t("deleteWorkout"),
+    `${i18n.t("deleteConfirm")} "${workout.title}"?`,
+    [
+      { text: i18n.t("cancel"), style: "cancel" },
+      { text: i18n.t("delete"), style: "destructive", onPress: deleteWorkout },
+    ]
+  );
+};
 
   const handleOnPressBack = () => {
-    navigation.goBack();
-  };
+  if (deleting) return;
+  navigation.goBack();
+};
 
   const backButton = (
     <CustomButton
       title={i18n.t("backToWorkouts")}
       onPressButton={handleOnPressBack}
       variant="tertiary"
+      disabled={deleting}
     />
   );
 
@@ -130,11 +170,14 @@ const exercises = workout.exercises ?? [];
       )}
 
       <View style={styles.buttons}>
-        <CustomButton title={i18n.t("editWorkout")} onPressButton={handleOnPressEdit} />
+        <CustomButton title={i18n.t("editWorkout")} 
+        onPressButton={handleOnPressEdit} 
+        disabled={deleting}/>
         <CustomButton
           title={i18n.t("deleteWorkout")}
           onPressButton={handleOnPressDelete}
           variant="secondary"
+          disabled={deleting}
         />
         {backButton}
       </View>
