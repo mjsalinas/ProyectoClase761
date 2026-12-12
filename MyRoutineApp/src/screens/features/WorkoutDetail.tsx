@@ -1,4 +1,4 @@
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View, Alert } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import CustomButton from "../../components/CustomButton";
 import { Card } from "../../components/Card";
@@ -25,6 +25,7 @@ export default function WorkoutDetail({ navigation, route }: Props) {
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   const { id } = route.params;
 
@@ -73,9 +74,44 @@ export default function WorkoutDetail({ navigation, route }: Props) {
     });
   };
 
-  const handleOnPressEdit = () => {};
+  const handleOnPressEdit = () => { };
 
-  const handleOnPressDelete = () => {};
+  const handleOnPressDelete = () => {
+    if (deleting || !workout) return;
+
+    const selectedWorkout = workout;
+
+    Alert.alert(
+      i18n.t("deleteWorkout"),
+      `¿Estás seguro de eliminar "${selectedWorkout.title}"?`,
+      [
+        {
+          text: i18n.t("cancel"),
+          style: "cancel",
+        },
+        {
+          text: i18n.t("deleteWorkout"),
+          style: "destructive",
+          onPress: async () => {
+            setDeleting(true);
+
+            const { error } = await supabase
+              .from("workouts")
+              .delete()
+              .eq("id", id);
+
+            setDeleting(false);
+
+            if (error) {
+              Alert.alert(i18n.t("error"), error.message);
+            } else {
+              navigation.goBack();
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const handleOnPressBack = () => navigation.goBack();
 
@@ -97,6 +133,7 @@ export default function WorkoutDetail({ navigation, route }: Props) {
           title={i18n.t("backToWorkouts")}
           onPressButton={handleOnPressBack}
           variant="tertiary"
+
         />
       </View>
     );
@@ -132,9 +169,9 @@ export default function WorkoutDetail({ navigation, route }: Props) {
       )}
 
       <View style={styles.buttons}>
-        <CustomButton title={i18n.t("editWorkout")} onPressButton={handleOnPressEdit} />
-        <CustomButton title={i18n.t("deleteWorkout")} onPressButton={handleOnPressDelete} variant="secondary" />
-        <CustomButton title={i18n.t("backToWorkouts")} onPressButton={handleOnPressBack} variant="tertiary" />
+        <CustomButton title={i18n.t("editWorkout")} onPressButton={handleOnPressEdit} disabled={deleting} />
+        <CustomButton title={i18n.t("deleteWorkout")} onPressButton={handleOnPressDelete} variant="secondary" disabled={deleting} />
+        <CustomButton title={i18n.t("backToWorkouts")} onPressButton={handleOnPressBack} variant="tertiary" disabled={deleting} />
       </View>
     </ScrollView>
   );
