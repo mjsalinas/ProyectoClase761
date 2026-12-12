@@ -12,6 +12,8 @@ export type RootStackParamList ={
     RegisterScreen: undefined; 
     //el detalle recibe el id del entrenamiento tocado en la lista
     WorkoutDetailScreen: { id: string };
+    //la edicion recibe el id del entrenamiento a editar
+    EditWorkoutScreen: { id: string };
     NewWorkoutScreen:undefined;
     MainTabs: NavigatorScreenParams<TabsParamList>;
 }

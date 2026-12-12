@@ -60,7 +60,10 @@ export default function WorkoutDetail({ navigation, route }: Props) {
     }, [id])
   );
 
-  const handleOnPressEdit = () => {};
+  //navega a la pantalla de edicion enviando el id del entrenamiento
+  const handleOnPressEdit = () => {
+    navigation.navigate("EditWorkoutScreen", { id });
+  };
 
   //DELETE: 1. pedir confirmacion mostrando el titulo del entrenamiento
   const handleOnPressDelete = () => {
