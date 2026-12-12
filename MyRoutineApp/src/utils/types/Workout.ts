@@ -23,4 +23,6 @@ export type Workout = {
 
 export type NewWorkoutInput = Pick<Workout, "title"| "category"| "duration_minutes" | "notes" >
 
+export type EditWorkoutInput = Pick<Workout, "title" | "category" | "workout_date" | "duration_minutes" | "notes">;
+
 export const WORKOUT_CATEGORIES = ["Fuerza", "Cardio", "Flexibilidad"];

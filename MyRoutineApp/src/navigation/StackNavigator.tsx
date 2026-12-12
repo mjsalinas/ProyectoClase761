@@ -4,6 +4,7 @@ import Register from '../screens/Register';
 import { TabsNavigator } from './TabsNavigator';
 import WorkoutDetail from '../screens/features/WorkoutDetail';
 import NewWorkout from '../screens/features/NewWorkout';
+import EditWorkout from '../screens/features/EditWorkout';
 import { RootStackParamList } from '../utils/types/NavigationTypes';
 
 
@@ -44,6 +45,12 @@ export default function StackNavigator(){
             <Stack.Screen 
                 name="NewWorkoutScreen"
                 component={NewWorkout}
+                options={{headerShown: false}}
+            />
+
+            <Stack.Screen
+                name="EditWorkoutScreen"
+                component={EditWorkout}
                 options={{headerShown: false}}
             />
         </Stack.Navigator>
