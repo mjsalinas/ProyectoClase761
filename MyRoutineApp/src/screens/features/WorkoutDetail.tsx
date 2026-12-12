@@ -26,7 +26,9 @@ export default function WorkoutDetail({ navigation, route }: Props) {
   const styles = getStyles(colors);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleOnPressEdit = () => {};
+  const handleOnPressEdit = () => {
+    navigation.navigate("EditWorkoutScreen", { id: workout.id });
+  };
 
   const deleteWorkout = async () => {
     setIsDeleting(true);
