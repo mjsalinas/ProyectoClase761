@@ -78,10 +78,10 @@ export default function EditWorkout({ navigation, route }: Props) {
             const { error } = await supabase.from("workouts").update(updatedWorkout).eq("id", id);
 
             if (error) {
-                console.log("Error al actualizar workout: ", error.message);
-                Alert.alert(
-                    "Error",
-                    "No se pudo actualizar el entrenamiento."
+                console.log(i18n.t("workoutUpdateErrorLog"), error.message);
+                    Alert.alert(
+                    i18n.t("error"),
+                    i18n.t("workoutUpdateError")
                 );
                 return;
             }
@@ -89,8 +89,8 @@ export default function EditWorkout({ navigation, route }: Props) {
 
         } catch (error) {
             Alert.alert(
-            "Error",
-            "Ocurrió un problema al actualizar el entrenamiento."
+                i18n.t("error"),
+                i18n.t("workoutUpdateProblem")
             );
 
         } finally {
@@ -104,12 +104,11 @@ export default function EditWorkout({ navigation, route }: Props) {
         const { data, error } = await supabase.from("workouts").select("*").eq("id", id).single();
 
         if (error) {
-            console.log("Error al obtener workout: ", error.message);
+            console.log(i18n.t("workoutGetErrorLog"), error.message);
             Alert.alert(
-            "Error",
-            "No se pudo obtener la información del entrenamiento."
+                i18n.t("error"),
+                i18n.t("workoutGetError")
             );
-
             setWorkout(null);
         } else {
             setWorkout(data as Workout);
@@ -152,19 +151,23 @@ export default function EditWorkout({ navigation, route }: Props) {
         const durationMinutes = Number(duration.trim());
 
         if (title.trim() === "") {
-            newErrors.title = "El título es obligatorio.";
+            newErrors.title = i18n.t("titleRequired");
         }
 
-        if ( duration.trim() === "" || !Number.isInteger(durationMinutes) || durationMinutes <= 0) {
-            newErrors.duration = "La duración debe ser un número entero mayor que 0.";
+        if (
+            duration.trim() === "" ||
+            !Number.isInteger(durationMinutes) ||
+            durationMinutes <= 0
+        ) {
+            newErrors.duration = i18n.t("durationInvalid");
         }
 
         if (!isValidDate(date.trim())) {
-            newErrors.date = "Ingresa una fecha válida con formato AAAA-MM-DD.";
+            newErrors.date = i18n.t("dateInvalid");
         }
 
         if (notes.trim() === "") {
-            newErrors.notes = "Las notas son obligatorias.";
+            newErrors.notes = i18n.t("notesRequired");
         }
 
         setErrors(newErrors);
@@ -176,8 +179,8 @@ export default function EditWorkout({ navigation, route }: Props) {
         <ScrollView
             style={styles.screen} contentContainerStyle={styles.container}>
             <View style={styles.header}>
-                <Text style={styles.title}>Editar entrenamiento</Text>
-                <Text style={styles.subtitle}> Modifica la información de tu entrenamiento.</Text>
+                <Text style={styles.title}>{i18n.t("editWorkout")}</Text>
+                <Text style={styles.subtitle}>{i18n.t("editWorkoutSubtitle")} </Text>
             </View>
 
             {loading ? (
@@ -189,7 +192,7 @@ export default function EditWorkout({ navigation, route }: Props) {
                 <CustomInput placeholder="Ej. Pierna y glúteo" value={title} onChangeText={handleOnChangeTitle}/>
                 {errors.title && (<Text style={styles.errorText}>{errors.title}</Text>)}
 
-                <Text style={styles.label}>Categoría</Text>
+                <Text style={styles.label}>{i18n.t("category")}</Text>
 
                 <View style={styles.categories}>
                     {WORKOUT_CATEGORIES.map((item) => (
@@ -220,7 +223,7 @@ export default function EditWorkout({ navigation, route }: Props) {
                 </View>
             </>
             ) : (
-                <Text style={styles.errorText}> No se pudo cargar el entrenamiento.</Text>
+                <Text style={styles.errorText}>{i18n.t("workoutLoadError")}</Text>
             )}
         </ScrollView>
     );

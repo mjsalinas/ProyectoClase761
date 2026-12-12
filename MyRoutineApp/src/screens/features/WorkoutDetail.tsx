@@ -63,10 +63,10 @@ export default function WorkoutDetail({ navigation, route }: Props) {
 
     } catch (error) {
       Alert.alert(
-        "Error",
-        "Ocurrió un problema al eliminar el entrenamiento."
-      );
-    } finally {
+      i18n.t("error"),
+      i18n.t("deleteWorkoutError")
+    );
+        } finally {
       setDeleting(false);
     }
   };
@@ -82,9 +82,9 @@ export default function WorkoutDetail({ navigation, route }: Props) {
     const { data, error } = await supabase.from("workouts").select("*").eq("id", id).single();
 
     if (error) {
-      console.log("Error al obtener workout: ", error.message);
+      console.log(i18n.t("workoutFetchErrorLog"), error.message);
       setWorkout(null);
-      setErrorMessage("No se pudo encontrar el entrenamiento.");
+      setErrorMessage(i18n.t("workoutNotFound"));
     } else {
       setWorkout(data as Workout);
     }
@@ -137,9 +137,7 @@ export default function WorkoutDetail({ navigation, route }: Props) {
               />
             ))
           ) : (
-            <Text style={styles.bodyText}>
-              Este entrenamiento todavía no tiene ejercicios.
-            </Text>
+            <Text style={styles.bodyText}>{i18n.t("noExercises")}</Text>
           )}
         </>
       ) : null}
