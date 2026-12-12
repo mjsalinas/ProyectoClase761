@@ -7,6 +7,8 @@ import {
   Text,
   View,
   ActivityIndicator,
+  Alert,
+  Platform,
 } from "react-native";
 
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -30,15 +32,14 @@ export default function WorkoutDetail({ navigation, route }: Props) {
   useLanguage();
   const styles = getStyles(colors);
 
-  // Recibimos el ID del entrenamiento seleccionado
   const { id } = route.params;
 
-  // Estados locales
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
-  // Consultar el entrenamiento al entrar en la pantalla
+  // Consultar entrenamiento
   useFocusEffect(
     useCallback(() => {
       let active = true;
@@ -83,15 +84,81 @@ export default function WorkoutDetail({ navigation, route }: Props) {
     }, [id])
   );
 
-  const handleOnPressEdit = () => {};
+  // Eliminar entrenamiento de Supabase
+  const deleteWorkout = async () => {
+    if (deleting) return;
 
-  const handleOnPressDelete = () => {};
+    setDeleting(true);
+
+    try {
+      const { data, error } = await supabase
+        .from("workouts")
+        .delete()
+        .eq("id", id)
+        .select("id")
+        .single();
+
+      if (error || !data) {
+        throw error || new Error("Workout not found");
+      }
+
+      if (Platform.OS === "web") {
+        window.alert(i18n.t("deleteSuccess"));
+      } else {
+        Alert.alert(i18n.t("deleteSuccess"));
+      }
+
+      navigation.goBack();
+    } catch (error) {
+      console.log("Error al eliminar:", error);
+
+      if (Platform.OS === "web") {
+        window.alert(i18n.t("deleteError"));
+      } else {
+        Alert.alert(i18n.t("deleteError"));
+      }
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  // Confirmar antes de eliminar
+  const handleOnPressDelete = () => {
+    if (deleting) return;
+
+    if (Platform.OS === "web") {
+      if (window.confirm(i18n.t("confirmDelete"))) {
+        deleteWorkout();
+      }
+    } else {
+      Alert.alert(
+        i18n.t("deleteWorkout"),
+        i18n.t("confirmDelete"),
+        [
+          {
+            text: i18n.t("cancel"),
+            style: "cancel",
+          },
+          {
+            text: i18n.t("deleteWorkout"),
+            style: "destructive",
+            onPress: deleteWorkout,
+          },
+        ]
+      );
+    }
+  };
+
+  const handleOnPressEdit = () => {
+    if (deleting) return;
+  };
 
   const handleOnPressBack = () => {
+    if (deleting) return;
     navigation.goBack();
   };
 
-  // Mostrar indicador de carga
+  // Estado de carga
   if (loading) {
     return (
       <View style={styles.center}>
@@ -104,7 +171,7 @@ export default function WorkoutDetail({ navigation, route }: Props) {
     );
   }
 
-  // Mostrar error o entrenamiento no encontrado
+  // Estado de error
   if (hasError || !workout) {
     return (
       <View style={styles.center}>
@@ -122,7 +189,7 @@ export default function WorkoutDetail({ navigation, route }: Props) {
     );
   }
 
-  // Formatear la fecha según el idioma seleccionado
+  // Formatear fecha
   const formattedDate = new Date(
     `${workout.workout_date}T00:00:00`
   ).toLocaleDateString(i18n.locale, {
@@ -157,14 +224,12 @@ export default function WorkoutDetail({ navigation, route }: Props) {
         {i18n.t("exercises")}
       </Text>
 
-      {/* Mensaje cuando no hay ejercicios */}
       {workout.exercises.length === 0 && (
         <Text style={styles.bodyText}>
           {i18n.t("noExercises")}
         </Text>
       )}
 
-      {/* Mostrar los ejercicios del entrenamiento */}
       {workout.exercises.map((exercise, index) => (
         <ContentCard
           key={index}
@@ -174,14 +239,21 @@ export default function WorkoutDetail({ navigation, route }: Props) {
         />
       ))}
 
-      <View style={styles.buttons}>
+      <View
+        style={styles.buttons}
+        pointerEvents={deleting ? "none" : "auto"}
+      >
         <CustomButton
           title={i18n.t("editWorkout")}
           onPressButton={handleOnPressEdit}
         />
 
         <CustomButton
-          title={i18n.t("deleteWorkout")}
+          title={
+            deleting
+              ? i18n.t("deletingWorkout")
+              : i18n.t("deleteWorkout")
+          }
           onPressButton={handleOnPressDelete}
           variant="secondary"
         />
