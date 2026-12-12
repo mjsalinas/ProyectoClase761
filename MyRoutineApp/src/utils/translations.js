@@ -23,6 +23,8 @@ export const translations = {
     editWorkout: "Edit workout",
     deleteWorkout: "Delete workout",
     backToWorkouts: "Back to workouts",
+    workoutNotFound: "Workout not found.",
+    noExercises: "This workout has no exercises.",
   },
   es: {
     home: "Inicio",
@@ -48,6 +50,8 @@ export const translations = {
     editWorkout: "Editar",
     deleteWorkout: "Eliminar",
     backToWorkouts: "Volver",
+    workoutNotFound: "Entrenamiento no encontrado.",
+    noExercises: "Este entrenamiento no tiene ejercicios.",
   },
   fr: {
     home: "Accueil",
