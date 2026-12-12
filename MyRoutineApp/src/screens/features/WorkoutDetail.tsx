@@ -1,4 +1,4 @@
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import CustomButton from "../../components/CustomButton";
 import { Card } from "../../components/Card";
@@ -21,12 +21,52 @@ export default function WorkoutDetail({ navigation, route }: Props) {
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const { colors } = useTheme();
   useLanguage(); // suscribe la pantalla a los cambios de idioma
   const styles = getStyles(colors);
   const handleOnPressEdit = () => {};
 
-  const handleOnPressDelete = () => {};
+  const handleOnPressDelete = () => {
+    Alert.alert(
+      "Eliminar entrenamiento",
+      `¿Estás seguro de que deseas eliminar "${workout?.title}"?`,
+      [
+        {
+          text: "Cancelar",
+          style: "cancel",
+        },
+        {
+          text: "Eliminar",
+          style: "destructive",
+          onPress: deleteWorkout,
+        },
+      ]
+    );
+  };
+
+  const deleteWorkout = async () => {
+    setDeleting(true);
+
+    try {
+      const { error } = await supabase.from("workouts").delete().eq("id", id);
+
+      if (error) {
+        Alert.alert("Error", error.message);
+        return;
+      }
+
+      navigation.goBack();
+
+    } catch (error) {
+      Alert.alert(
+        "Error",
+        "Ocurrió un problema al eliminar el entrenamiento."
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const handleOnPressBack = () => {
     navigation.goBack();
@@ -102,9 +142,9 @@ export default function WorkoutDetail({ navigation, route }: Props) {
       ) : null}
 
       <View style={styles.buttons}>
-        <CustomButton title={i18n.t("editWorkout")} onPressButton={handleOnPressEdit} />
-        <CustomButton title={i18n.t("deleteWorkout")} onPressButton={handleOnPressDelete} variant="secondary" />
-        <CustomButton title={i18n.t("backToWorkouts")} onPressButton={handleOnPressBack} variant="tertiary" />
+        <CustomButton title={i18n.t("editWorkout")} onPressButton={handleOnPressEdit} disabled={deleting}/>
+        <CustomButton title={i18n.t("deleteWorkout")} onPressButton={handleOnPressDelete} variant="secondary" disabled={deleting}/>
+        <CustomButton title={i18n.t("backToWorkouts")} onPressButton={handleOnPressBack} variant="tertiary" disabled={deleting} />
       </View>
     </ScrollView>
   );
