@@ -18,15 +18,15 @@ export default function Workouts({ navigation }: MainTabsScreenProps<"Workouts">
 
   const getWorkouts = async () => {
     //consulta a la tabla en la BDD
-    const {data, error} = await supabase
+    const { data, error } = await supabase
       .from("workouts")
       .select("*")
 
     //revisar respuesta: manejar el error o guardar los datos en el estado local
-    if (error){
+    if (error) {
       console.log("Error al obtener workouts: ", error.message);
 
-    }else{
+    } else {
       setWorkouts(data as Workout[])
     }
   }
@@ -34,7 +34,7 @@ export default function Workouts({ navigation }: MainTabsScreenProps<"Workouts">
   //useFocusEffect: se ejecuta cada vez que la pantalla recibe el foco. 
   useFocusEffect(
     //useCallback: evita que la funcion getWorkouts se vuelva crear en cada renderizado de la pantalla
-    useCallback(()=>{
+    useCallback(() => {
       getWorkouts();
     }, [])
   );
@@ -44,8 +44,10 @@ export default function Workouts({ navigation }: MainTabsScreenProps<"Workouts">
     navigation.navigate("NewWorkoutScreen");
   };
 
-  const handleOnPressWorkout = () => {
-    navigation.navigate("WorkoutDetailScreen");
+  const handleOnPressWorkout = (workout: Workout) => {
+    navigation.navigate("WorkoutDetailScreen", {
+      id: workout.id,
+    });
   };
 
   return (
@@ -65,7 +67,7 @@ export default function Workouts({ navigation }: MainTabsScreenProps<"Workouts">
             subtitle={item.category}
             meta={`${item.duration_minutes} min`}
             iconName="fitness-center"
-            onPress={handleOnPressWorkout}
+            onPress={() => handleOnPressWorkout(item)}
           />
         )}
       />
@@ -79,31 +81,31 @@ export default function Workouts({ navigation }: MainTabsScreenProps<"Workouts">
 
 const getStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    padding: spacing.md,
-    paddingTop: spacing.xl * 2,
-  },
-  header: {
-    marginBottom: spacing.md,
-    gap: spacing.xs,
-  },
-  title: {
-    color: colors.text,
-    fontSize: fontSize.xl,
-    fontWeight: "700",
-  },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: fontSize.sm,
-  },
-  list: {
-    gap: spacing.sm,
-    paddingBottom: spacing.md,
-  },
-  footer: {
-    alignItems: "center",
-    paddingVertical: spacing.sm,
-  },
-});
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+      padding: spacing.md,
+      paddingTop: spacing.xl * 2,
+    },
+    header: {
+      marginBottom: spacing.md,
+      gap: spacing.xs,
+    },
+    title: {
+      color: colors.text,
+      fontSize: fontSize.xl,
+      fontWeight: "700",
+    },
+    subtitle: {
+      color: colors.textMuted,
+      fontSize: fontSize.sm,
+    },
+    list: {
+      gap: spacing.sm,
+      paddingBottom: spacing.md,
+    },
+    footer: {
+      alignItems: "center",
+      paddingVertical: spacing.sm,
+    },
+  });
