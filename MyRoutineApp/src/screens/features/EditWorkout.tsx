@@ -6,6 +6,8 @@ import {
   Text,
   View,
   ActivityIndicator,
+  Alert,
+  Platform,
 } from "react-native";
 
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -42,6 +44,7 @@ export default function EditWorkout({ navigation, route }: Props) {
   const [errors, setErrors] = useState<FormErrors>({});
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   // Consultar los datos actuales del entrenamiento
   useEffect(() => {
@@ -98,18 +101,63 @@ export default function EditWorkout({ navigation, route }: Props) {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleOnPressSave = () => {
-    if (!validateForm()) return;
+  // Actualizar entrenamiento en Supabase
+  const handleOnPressSave = async () => {
+    if (saving || !validateForm()) return;
+
+    setSaving(true);
+
+    try {
+      const { data, error } = await supabase
+        .from("workouts")
+        .update({
+          title: name.trim(),
+          duration_minutes: Number(duration.trim()),
+          notes: notes.trim(),
+        })
+        .eq("id", id)
+        .select("id")
+        .single();
+
+      if (error || !data) {
+        throw error || new Error("Workout not found");
+      }
+
+      // Mostrar mensaje de éxito
+      if (Platform.OS === "web") {
+        window.alert(i18n.t("updateSuccess"));
+      } else {
+        Alert.alert(i18n.t("updateSuccess"));
+      }
+
+      // Regresar al detalle del entrenamiento
+      navigation.goBack();
+
+    } catch (error) {
+      console.log("Error al actualizar:", error);
+
+      if (Platform.OS === "web") {
+        window.alert(i18n.t("updateError"));
+      } else {
+        Alert.alert(i18n.t("updateError"));
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleOnPressCancel = () => {
+    if (saving) return;
+
     navigation.goBack();
   };
 
+  // Estado de carga
   if (loading) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.primary} />
+
         <Text style={styles.subtitle}>
           {i18n.t("loadingWorkout")}
         </Text>
@@ -117,6 +165,7 @@ export default function EditWorkout({ navigation, route }: Props) {
     );
   }
 
+  // Estado de error
   if (hasError) {
     return (
       <View style={styles.center}>
@@ -159,7 +208,9 @@ export default function EditWorkout({ navigation, route }: Props) {
         />
 
         {errors.name && (
-          <Text style={styles.errorText}>{errors.name}</Text>
+          <Text style={styles.errorText}>
+            {errors.name}
+          </Text>
         )}
 
         <Text style={styles.label}>
@@ -190,20 +241,28 @@ export default function EditWorkout({ navigation, route }: Props) {
         />
 
         {errors.notes && (
-          <Text style={styles.errorText}>{errors.notes}</Text>
+          <Text style={styles.errorText}>
+            {errors.notes}
+          </Text>
         )}
       </Card>
 
       <View style={styles.buttons}>
         <CustomButton
-          title={i18n.t("saveChanges")}
+          title={
+            saving
+              ? i18n.t("savingChanges")
+              : i18n.t("saveChanges")
+          }
           onPressButton={handleOnPressSave}
+          disabled={saving}
         />
 
         <CustomButton
           title={i18n.t("cancel")}
           onPressButton={handleOnPressCancel}
           variant="tertiary"
+          disabled={saving}
         />
       </View>
     </ScrollView>
