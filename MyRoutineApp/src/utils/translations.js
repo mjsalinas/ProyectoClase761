@@ -23,6 +23,10 @@ export const translations = {
     editWorkout: "Edit workout",
     deleteWorkout: "Delete workout",
     backToWorkouts: "Back to workouts",
+    workoutNotFound: "The workout does not exist or could not be loaded",
+    noExercises: "This workout has no exercises",
+    sets: "sets",
+    reps: "reps",
   },
   es: {
     home: "Inicio",
@@ -48,6 +52,10 @@ export const translations = {
     editWorkout: "Editar",
     deleteWorkout: "Eliminar",
     backToWorkouts: "Volver",
+    workoutNotFound: "El entrenamiento no existe o no se pudo cargar",
+    noExercises: "Este entrenamiento no tiene ejercicios",
+    sets: "series",
+    reps: "repeticiones",
   },
   fr: {
     home: "Accueil",
